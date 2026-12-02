@@ -4,14 +4,32 @@ import {FileUploadHandler} from "./FileUploadHandler"
 import {FormSettings} from "../api/settings"
 import {validateForm, showErrorsNextToElements, OpResult} from "./validate"
 import {IRatufaAPI, SubmissionResponse} from "../api"
-import {SubmissionRecord} from "../api/SubmissionRecord"
+import {SubmissionRecord, FormDataValues} from "../api/SubmissionRecord"
 import {getLocation} from "./location"
 import {IDisplay} from "../display/IDisplay";
+import {isBlankForm} from "./blank";
 export interface SubmissionResult
 {
     has_errors:Boolean
     errors ?: string[],
+    /** The form was refused because nothing was entered. */
+    blank ?: boolean,
     response?:SubmissionResponse
+}
+
+/** What the visitor entered, read at the moment the form was submitted. */
+export interface Entered
+{
+    values:FormDataValues
+    blank:boolean
+}
+
+export function readForm(form:HTMLFormElement):Entered
+{
+    return {
+        values: new FormDataCollector(form).getInputs(),
+        blank: isBlankForm(form),
+    }
 }
 
 export class FormSubmissionHandler
@@ -42,12 +60,32 @@ export class FormSubmissionHandler
         }
     }
     
-    public async submit(disp:IDisplay):Promise<SubmissionResult>
+    /** A new submit token: each one is good for one submission. */
+    public setSettings(settings:FormSettings)
     {
-        const fdc = new FormDataCollector(this.form)
-        const fdd = fdc.getInputs()
+        this.settings = settings
+    }
+
+    /**
+     * Sends the form. `entered` is what the visitor typed, read when the
+     * submit happened: by the time this runs the page's own handler may have
+     * cleared the fields or taken the form out of the page.
+     */
+    public async submit(disp:IDisplay, entered?:Entered):Promise<SubmissionResult>
+    {
+        const read = entered || readForm(this.form)
+        const fdd = read.values
         this.uploadHandler.merge(fdd)
         $(".ratufa-error", $(this.form)).remove();
+        
+        if(!this.rec.is_partial && Object.keys(this.uploadHandler.files).length == 0 && read.blank)
+        {
+            return({
+                has_errors:true, 
+                blank:true,
+                errors: ["Please fill in the form before sending it."]
+            })
+        }
         
         const v = validateForm(this.form, this.settings.fields, fdd)
         

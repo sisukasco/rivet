@@ -15,5 +15,5 @@ export interface IPopup
 export interface IDisplay
 {
     popup:IPopup
-    displayThankYou(resp:SubmissionResponse):void
+    displayThankYou(resp:SubmissionResponse, submitted?:HTMLFormElement, pageShowsItsOwn?:boolean):void
 }

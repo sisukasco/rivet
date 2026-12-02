@@ -8,7 +8,7 @@ describe("form-submission-handler",()=>{
     {
         document.body.innerHTML =`
         <form id="myform">
-        <input type="text" name="name" />
+        <input type="text" name="name" value="Ada" />
         </form>
         `;
         const thankyou:ThankYouMessage = {
