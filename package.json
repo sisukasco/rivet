@@ -1,12 +1,13 @@
 {
   "name": "@sisukas/rivet",
-  "version": "1.0.19",
+  "version": "1.0.20",
   "license": "MIT",
   "main": "dist/main.js",
   "types": "dist/src/index.d.ts",
   "typings": "dist/src/index.d.ts",
   "files": [
-    "dist/*"
+    "dist/*",
+    "!dist/node_modules"
   ],
   "scripts": {
     "build": "rm -rf ./dist && webpack",
